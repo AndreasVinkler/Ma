@@ -1,0 +1,3 @@
+[submodule "JIB/jib"]
+	path = JIB/jib
+	url = https://github.com/GoogleContainerTools/jib.git
