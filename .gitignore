@@ -44,3 +44,5 @@ gradle-app.setting
 *.hprof
 /.version
 /build.properties
+
+/extracted_folder
