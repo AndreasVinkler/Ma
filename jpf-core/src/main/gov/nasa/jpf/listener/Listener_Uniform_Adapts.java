@@ -41,7 +41,11 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
         started = false;
         threadsToCheck = new HashSet<>();
         this.liveThreads = new HashMap<>();
+        if(config.containsKey("random_seed")){
+            random = new Random(config.getLong("random_seed"));
+        }else{
         random = new Random();
+    }
     }
 
     /*

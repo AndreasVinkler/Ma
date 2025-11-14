@@ -30,12 +30,6 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
     // Dummy set for operations
     private Set<String> threadsToCheck;
 
-    //The max depth that can be reached
-    private int maxDepth;
-
-    //Current depth
-    private int currentDepth;
-
     /*
      * @param takes a Config file
      * This method instantiates the necessary variables for the search
@@ -45,17 +39,11 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
         started = false;
         threadsToCheck = new HashSet<>();
         this.liveThreads = new HashMap<>();
-        random = new Random();
-
-        if(config.hasValue("maxDepth")){
-        maxDepth = config.getInt("maxDepth");
+        if(config.containsKey("random_seed")){
+            random = new Random(config.getLong("random_seed"));
         }else{
-        maxDepth = Integer.MAX_VALUE;    
-        }
-
-        System.out.println(maxDepth);
-
-        currentDepth = 0;
+        random = new Random();
+    }
     }
 
     /*
@@ -79,7 +67,6 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
         for (String string : threadsAndOperations.keySet()) {
             liveThreads.put(string, threadsAndOperations.get(string));
         }
-        currentDepth = 0;
     }
 
     /*
@@ -95,11 +82,9 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
      */
     @Override
     public void choiceGeneratorAdvanced(VM vm, ChoiceGenerator<?> cg) {
-        if (started && currentDepth < maxDepth) {
+        if (started) {
 
             if (cg instanceof ThreadChoiceGenerator) {
-
-                currentDepth++;
 
                 ThreadChoiceGenerator tcg = (ThreadChoiceGenerator) cg;
 
@@ -168,4 +153,11 @@ public class Listener_Uniform_Adapts extends PropertyListenerAdapter {
         }
     }
 
+    // @Override
+    // public void stateAdvanced(Search search) {
+    // if (search.isEndState()) {
+    // MJIEnv mmyEnv = search.getVM().getCurrentThread().getEnv();
+    // System.out.println(mmyEnv.getStaticIntField("SUT.DifficultTest", "x"));
+    // }
+    // }
 }
