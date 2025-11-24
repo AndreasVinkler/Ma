@@ -38,7 +38,6 @@ public class GoogleAuthExample {
         };
 
         HttpCredentialsAdapter adapter = new HttpCredentialsAdapter(creds);
-        //runAuth(creds, adapter);
 
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         CountDownLatch latch = new CountDownLatch(1); // counts down once
@@ -69,25 +68,6 @@ public class GoogleAuthExample {
     // the idea is that each thread called via main triggers 
     // creds refresh, access-token caching and adapter lock be
     public static void runAuth(GoogleCredentials creds, HttpCredentialsAdapter adapter) throws Exception {
-        
-        // AccessToken token = creds.getAccessToken();
-        // boolean expired = (token == null ||
-        //         token.getExpirationTime() == null ||
-        //         token.getExpirationTime().getTime() < System.currentTimeMillis());
-
-        // creds.refreshIfExpired();
-        // // adapter.applyRequestMetadata(...) requires an HTTP request
-        // // but calling getRequestMetadata(null) triggers the internal logic too.
-        // try {
-        //     creds.getRequestMetadata(new URI("https://example.com"));// getrequestmetadata is not on the adapter logic
-        // } catch (Exception ex) {
-        //     // ignored if no HTTP provided
-        // }
-        // System.out.println(Thread.currentThread().getName() 
-        // + " token= " + token 
-        // + " expired= " + expired
-        // );
-
         creds.refreshIfExpired();
 
         Map<String, List<String>> metadata = creds.getRequestMetadata(URI.create("https://example.com"));
