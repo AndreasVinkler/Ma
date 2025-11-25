@@ -4,65 +4,71 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Objects;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Set;
+import java.util.concurrent.*;
 
 import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.AccessToken;
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.auth.oauth2.SecureSessionAgent;
 
 public class GoogleAuthExample {
+
     public static void main(String[] args) throws Exception {
-        // GoogleCredentials credentials = GoogleCredentials.newBuilder().build();
+        GoogleAuthExample ex = new GoogleAuthExample();
+        ex.runTransportInstance();
+    }
+    
+    public boolean runTransportInstance() throws Exception { // can also be void if we throw illegal argument instead of return
+        // Get the default builder & create the agent
+        SecureSessionAgent agent = SecureSessionAgent.create();
 
-        // HttpCredentialsAdapter adapter = new HttpCredentialsAdapter(credentials);
+        // Access the private method
+        Method getConfigMethod = SecureSessionAgent.class
+                .getDeclaredMethod("getSecureSessionAgentConfigFromMDS");
+        getConfigMethod.setAccessible(true);
 
-        final int THREADS = 10;
+        // Access the private transportFactory field
+        Field transportField = SecureSessionAgent.class.getDeclaredField("transportFactory");
+        transportField.setAccessible(true);
 
-        GoogleCredentials creds = new GoogleCredentials() {
-            private volatile AccessToken token = 
-            new AccessToken("initial-token", null);
-            
-            @Override
-            public AccessToken refreshAccessToken() throws IOException {
-                System.out.println(Thread.currentThread().getName() + " refreshing token...");
-                token = new AccessToken("refreshed-" + System.nanoTime(), null);
-                return token;
-            }
+        int THREADS = 10;
+        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+        CountDownLatch latch = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(THREADS);
 
-            @Override
-            public Map<String, List<String>> getRequestMetadata(URI uri) {
-                return Map.of("Authorization", List.of("Bearer " + token.getTokenValue()));
+        Set<Object> transportInstances = ConcurrentHashMap.newKeySet();
+
+        Runnable task = () -> {
+            try {
+                latch.await();
+                // Call the method
+                getConfigMethod.invoke(agent);
+                // Record the transportFactory instance
+                Object transport = transportField.get(agent);
+                transportInstances.add(transport);
+            } catch (Exception e) {
+                e.printStackTrace();
+            } finally {
+                done.countDown();
             }
         };
 
-        HttpCredentialsAdapter adapter = new HttpCredentialsAdapter(creds);
-
-        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
-        CountDownLatch latch = new CountDownLatch(1); // counts down once
-        CountDownLatch done = new CountDownLatch(THREADS);
-
         for (int i = 0; i < THREADS; i++) {
-            pool.submit(() -> {
-                try {
-                    latch.await();
-                    runAuth(creds, adapter);
-                } catch(Exception e) {
-                    e.printStackTrace();
-                } finally {
-                    done.countDown();
-                }
-            });
-    }
-    System.out.println("Starting " + THREADS + " threads..");
-    
-    // used if we wanna reduce change of race conditions
-    latch.countDown();
-    done.await();
-    pool.shutdown();
+            pool.submit(task);
+        }
 
-    System.out.println("All threads started.");
+        latch.countDown();
+        done.await(5, TimeUnit.SECONDS);
+        pool.shutdownNow();
+        
+    //     if (transportInstances.size() != 1) {
+    //     throw new IllegalStateException("Race detected: transportFactory initialized multiple times");
+    // }
+        return transportInstances.size() == 1;
 }
 
     // the idea is that each thread called via main triggers 
@@ -75,5 +81,5 @@ public class GoogleAuthExample {
         System.out.println(
             Thread.currentThread().getName() + " metadata= " + metadata
         );
-    }
+}
 }
