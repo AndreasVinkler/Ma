@@ -139,9 +139,9 @@ def run_jpf(test_name: str, config_path: str, runs: int):
     # Building the HOST JVM classpath, so basically so the JPF jars can recognize our search algorithm(s)
     cp_parts = [
         str(JPF_JAR_FOLDER / "jpf.jar"),
-        str(JPF_JAR_FOLDER / "jpf-classes.jar")
+        str(JPF_JAR_FOLDER / "jpf-classes.jar"),
         # ,
-        # str(BUILD_CLASSES),
+        str(BUILD_CLASSES),
     ]
     if BUILD_RES.exists():
         cp_parts.append(str(BUILD_RES))
@@ -309,7 +309,7 @@ if __name__ == "__main__":
 
     # use args when calling file to get it to run the experiment you're trying to.
     # if no args provided, utilizes the algo_to_jpf dictionary
-    # setup()
+    setup()
 
     # Give epsilon and p probability - run our JPF with args
     handle_jpf()
