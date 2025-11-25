@@ -36,7 +36,10 @@ public class GoogleAuthExample {
         transportField.setAccessible(true);
 
         int THREADS = 10;
-        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+        // more JPF friendly with explicit threads
+        Thread[] threadsArray = new Thread[THREADS];
+        
+        // ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         CountDownLatch latch = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(THREADS);
 
@@ -57,13 +60,20 @@ public class GoogleAuthExample {
             }
         };
 
+        // for (int i = 0; i < THREADS; i++) {
+        //     pool.submit(task);
+        // }
         for (int i = 0; i < THREADS; i++) {
-            pool.submit(task);
+            threadsArray[i] = new Thread(task, "t" + i);
+            threadsArray[i].start();
         }
 
         latch.countDown();
         done.await(5, TimeUnit.SECONDS);
-        pool.shutdownNow();
+        //pool.shutdownNow();
+        for (Thread t : threadsArray) {
+            t.join();
+        }
         
     //     if (transportInstances.size() != 1) {
     //     throw new IllegalStateException("Race detected: transportFactory initialized multiple times");

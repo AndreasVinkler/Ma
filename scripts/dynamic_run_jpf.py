@@ -311,12 +311,13 @@ if __name__ == "__main__":
     # if no args provided, utilizes the algo_to_jpf dictionary
     # setup()
 
-    # Give epsilon and p probability
-    # handle_jpf()
+    # Give epsilon and p probability - run our JPF with args
+    handle_jpf()
 
-    log_file = run_gradle_tests("MinimizationTesting")
-    outputcsv = ROOT / "reports" / "MinimizationTesting.csv"
-    parse_console_log(log_file, outputcsv)
-    logfile = run_gradle_tests("DeadlockTesting")
-    output_csv = ROOT / "reports" / "DeadlockTesting.csv"
-    parse_console_log(logfile, output_csv)
+    ## For running gradle tests directly from python
+    # log_file = run_gradle_tests("MinimizationTesting")
+    # outputcsv = ROOT / "reports" / "MinimizationTesting.csv"
+    # parse_console_log(log_file, outputcsv)
+    # logfile = run_gradle_tests("DeadlockTesting")
+    # output_csv = ROOT / "reports" / "DeadlockTesting.csv"
+    # parse_console_log(logfile, output_csv)

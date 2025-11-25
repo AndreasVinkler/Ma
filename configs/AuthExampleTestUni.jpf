@@ -1,4 +1,4 @@
-target = sut.AuthExample
+target = sut.GoogleAuthExample
 classpath = CupTest/app/build/classes/java/main
 
 vm.args = -ea
