@@ -8,6 +8,8 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import gov.nasa.jpf.util.test.TestJPF;
 
+import com.google.auth.oauth2.GoogleAuthExample2;
+import com.google.auth.oauth2.GoogleAuthExample3;
 import com.google.auth.oauth2.GoogleAuthExample;
 import com.google.auth.oauth2.SecureSessionAgent;
 import com.google.auth.oauth2.SecureSessionAgentConfig;
@@ -25,6 +27,8 @@ import java.util.concurrent.atomic.AtomicReference;
 // run via ./gradlew :app:test --tests "sut.AuthExampleTest"
 public class AuthExampleTest extends TestJPF {
     GoogleAuthExample ex;
+    GoogleAuthExample2 ex2;
+    GoogleAuthExample3 ex3;
     public static String classPath;
 
     @BeforeAll
@@ -36,14 +40,27 @@ public class AuthExampleTest extends TestJPF {
     public void setup() {
         ex = new GoogleAuthExample();
     }
-
-    //./gradlew:app:test--tests"sut.AuthExampleTest.testRaceOnTransportFactor2"
-    @RepeatedTest(200) //@Test
-    public void runTest() throws Exception {
-        assertTrue("Race detected: transportFactory was initialized multiple times!", 
-        ex.runTransportInstance());
+    @BeforeEach void setup2() {
+        ex2 = new GoogleAuthExample2();
     }
 
+    @BeforeEach
+    void setup3() {
+        ex3 = new GoogleAuthExample3();
+    }
+
+    //./gradlew:app:test--tests"sut.AuthExampleTest.testRaceOnTransportFactor2"
+    // @RepeatedTest(100) //@Test
+    // public void runTest() throws Exception {
+    //     assertTrue("Race detected: transportFactory was initialized multiple times!", 
+    //     ex.runTransportInstance());
+    // }
+
+    // @RepeatedTest(10) // @Test
+    // public void runTest() throws Exception {
+    //     assertTrue("Race detected: transportFactory was initialized multiple times!",
+    //             ex2.raceOnTransportFactor2());
+    // }
     // @RepeatedTest(100)
     // public void runTest() {
     //     try {
@@ -54,6 +71,12 @@ public class AuthExampleTest extends TestJPF {
     //         fail("Exception thrown during test: " + e.getMessage());
     //     }
     // }\
+    @RepeatedTest(10) // @Test
+    public void runTest() throws Exception {
+        assertTrue("Race detected: transportFactory was initialized multiple times!",
+                ex3.runTransportInstance());
+    }
+
     @Test
     public void testGoogleAuthWithJpf() throws Exception {
         if (verifyNoPropertyViolation( 

@@ -1,4 +1,4 @@
-target = com.google.auth.oauth2.GoogleAuthExample
+target = com.google.auth.oauth2.GoogleAuthExample3
 classpath = CupTest/app/build/classes/java/main
 
 vm.args = -ea
@@ -8,10 +8,10 @@ listener = gov.nasa.jpf.listener.Listener_Uniform_Adapts,gov.nasa.jpf.listener.L
 # JPF search settings
 search.class = gov.nasa.jpf.search.Reset_Search
 #double[] arr = double[]{0.999,0.001}; and double eps = 0.1, k becomes 2302
-#+search_with_reset.k = 500000
-+search_with_reset.probabilities = 0.999 0.001
-+search_with_reset.eps = 0.1
-+numberOfThreads = 8
+search_with_reset.k = 100
+#search_with_reset.probabilities = 0.999 0.001
+#+search_with_reset.eps = 0.1
++numberOfThreads = 5
 search.multiple_errors = false
 
 # Reporting settings
