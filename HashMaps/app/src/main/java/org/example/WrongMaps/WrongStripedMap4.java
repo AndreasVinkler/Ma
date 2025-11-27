@@ -224,4 +224,32 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
             return node;
         }
     }
+
+    public static void main(String[] args) throws InterruptedException {
+        OurMap<Integer, String> map = new WrongStripedMap4<>(4);
+
+            Thread[] threads = new Thread[10];
+            
+
+            for(int i = 0; i<threads.length; i++){
+                final int mul = i * 100;
+                threads[i] = new Thread(() -> {
+                    for(int k = 0; k<50; k++){
+                        map.put(k+mul, k + "");
+                    }
+                });
+            }
+
+            for(int i = 0; i<threads.length; i++)threads[i].start();
+
+            for(int i = 0; i<threads.length; i++)threads[i].join();
+
+            for(int i = 0; i<threads.length; i++){
+                final int mul = i * 100;
+
+                for(int k = 0; k<50; k++){
+                    assert map.containsKey(k+mul);
+                }
+            }
+    }
 }
