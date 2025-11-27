@@ -220,5 +220,27 @@ public class WrongStripedMap5<K, V> implements OurMap<K, V> {
             return node;
         }
     }
+
+    public static void main(String[] args) throws InterruptedException {
+        WrongStripedMap5<Integer, Integer> map = new WrongStripedMap5<>(5);
+        Thread[] threads = new Thread[10];
+
+        for(int i = 0; i<threads.length; i++){
+            final int mul = i * 100;
+            threads[i] = new Thread(() -> {
+                for(int j = 0; j<25; j++){
+                    map.put(j+mul, j);
+                }
+
+                for(int j = 0; j<25; j++){
+                    assert map.containsKey(j);
+                }
+            });
+        }
+
+        for(int i = 0; i<threads.length; i++)threads[i].start();
+
+        for(int i = 0; i<threads.length; i++)threads[i].join();
+    }
 }
 

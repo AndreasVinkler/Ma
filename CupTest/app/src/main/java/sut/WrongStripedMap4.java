@@ -21,7 +21,7 @@ import java.util.function.BiConsumer;
 // locking a stripe, only to have the relevant entry moved to a
 // different stripe by an intervening call to reallocateBuckets.
 
-public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
+public class WrongStripedMap4<K, V> implements OurMap<K, V> {
     // Synchronization policy:
     //   buckets[hash] is guarded by locks[hash%lockCount]
     //   sizes[s]      is guarded by locks[s]
@@ -105,7 +105,7 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
             }
         }
         if (afterSize * lockCount > buckets.length)
-            reallocateBuckets(buckets);
+            reallocateBuckets();
         return old;
     }
 
@@ -152,6 +152,12 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
             }
     }
 
+
+    public void reallocateBuckets(){
+        lockAllAndThen();
+    }
+    
+
     // First lock all stripes.  Then double bucket table size, rehash,
     // and redistribute entries.  Since the number of stripes does not
     // change, and since buckets.length is a multiple of lockCount, a
@@ -162,10 +168,8 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
     // In any case, do not reallocate if the buckets field was updated
     // since the need for reallocation was discovered. CAN THIS HAPPEN?
 
-    public void reallocateBuckets(final ItemNode<K, V>[] oldBuckets) {
-        lockAllAndThen(new Runnable() {
-            public void run() {
-                final ItemNode<K, V>[] bs = buckets;
+    private void reallocateHelper(final ItemNode<K,V>[] oldBuckets){
+        final ItemNode<K, V>[] bs = buckets;
                 // if (oldBuckets == bs){
 
                 //!!!This is intentionally wrong!!!
@@ -186,60 +190,19 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
                     }
                     buckets = newBuckets;
                 }
-            }
-        });
     }
-
-//     public void reallocateBuckets(final ItemNode<K, V>[] oldBuckets) {
-//     lockAllAndThen(new ReallocateAction<>(this, oldBuckets));
-// }
-
-//     private static class ReallocateAction<K, V> implements Runnable {
-//     private final WrongStripedMap4<K, V> map;
-//     private final ItemNode<K, V>[] oldBuckets;
-
-//     ReallocateAction(WrongStripedMap4<K, V> map, ItemNode<K, V>[] oldBuckets) {
-//         this.map = map;
-//         this.oldBuckets = oldBuckets;
-//     }
-
-//     @Override
-//     public void run() {
-//         map.reallocateInternal(oldBuckets);
-//     }
-// }
-
-// private void reallocateInternal(final ItemNode<K, V>[] oldBuckets) {
-//     final ItemNode<K, V>[] bs = buckets;
-
-//     if (oldBuckets.length == bs.length) {
-//         ItemNode<K, V>[] newBuckets = makeBuckets(2 * bs.length);
-//         for (int hash = 0; hash < bs.length; hash++) {
-//             ItemNode<K, V> node = bs[hash];
-//             while (node != null) {
-//                 int newHash = getHash(node.k) % newBuckets.length;
-//                 ItemNode<K, V> next = node.next;
-//                 node.next = newBuckets[newHash];
-//                 newBuckets[newHash] = node;
-//                 node = next;
-//             }
-//         }
-//         buckets = newBuckets;
-//     }
-
-// }
 
     // Lock all stripes, perform the action, then unlock all stripes
-    private void lockAllAndThen(Runnable action) {
-        lockAllAndThen(0, action);
+    private void lockAllAndThen() {
+        lockAllAndThen(0);
     }
 
-    private void lockAllAndThen(int nextStripe, Runnable action) {
-        if (nextStripe >= lockCount)
-            action.run();
-        else
+    private void lockAllAndThen(int nextStripe) {
+        if (nextStripe >= lockCount){
+            reallocateHelper(buckets);
+    }else
             synchronized (locks[nextStripe]) {
-                lockAllAndThen(nextStripe + 1, action);
+                lockAllAndThen(nextStripe + 1);
             }
     }
 
@@ -271,7 +234,7 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
             for(int i = 0; i<threads.length; i++){
                 final int mul = i * 100;
                 threads[i] = new Thread(() -> {
-                    for(int k = 0; k<50; k++){
+                    for(int k = 0; k<25; k++){
                         map.put(k+mul, k + "");
                     }
                 });
@@ -284,9 +247,11 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V>,Runnable {
             for(int i = 0; i<threads.length; i++){
                 final int mul = i * 100;
 
-                for(int k = 0; k<50; k++){
+                for(int k = 0; k<25; k++){
                     assert map.containsKey(k+mul);
                 }
             }
     }
+
+    
 }
