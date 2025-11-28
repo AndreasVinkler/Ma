@@ -224,60 +224,116 @@ public class WrongStripedMap6<K, V> implements OurMap<K, V> {
     }
 
     public static void main(String[] args) throws InterruptedException {
+
+            int threadCount = 5;
+            int range = 7;
+            int perThread = 50;
+
             WrongStripedMap6<Integer, String> map = new WrongStripedMap6<>(4);
-            final int range = 7;
-
-            final int threadCount = 5;
-
-            final int operations = 50;
-
-            final int[] addedFinalBy = new int[threadCount];
-
+            // StripedMap<Integer, String> map = new StripedMap<>(4);
             final Thread[] threads = new Thread[threadCount];
+        final long[] keySumPerThread = new long[threadCount];
+        final int[][] addedByPerThread = new int[threadCount][threadCount];
 
-            // map = new StripedMap<>(5);
+
+        for (int t = 0; t < threadCount; t++) {
+            final int myThread = t;
+            threads[t] = new Thread(() -> {
+
+//                System.out.println("hello");
 
 
-            for(int i = 0; i<threads.length; i++){
+                final int[] addedBy = new int[threadCount];
+                // Sum of keys added, minus sum of keys removed, by the thread in question
+                long keySum = 0;
 
-                String threadName = "thread " + i;
-                threads[i] = new Thread(() -> {
-                    final int[] addedBy = new int[threadCount];
-                    for(int j = 0; j<operations; j++){
-                        int key = j % range;
 
-                        String oldThread = map.put(key, threadName);   
+                for (int i = 0; i < perThread; i++) {
 
-                        if(oldThread != null){
-                        addedBy[Integer.parseInt(oldThread.substring(oldThread.length()-1))]--;}
-                        
-                        addedBy[Integer.parseInt(threadName.substring(threadName.length()-1))]++;
-                    
+                    // Make them all operate on the x-range so there's potential for higher contention
+                    int key = (myThread + i) % range;
+
+                    final String value = String.format("%02d:%d", myThread, key);
+                    // 	  System.out.print(value + " ");
+                    if (!map.containsKey(key)) {
+                        String oldValue = map.put(key, value);
+                        if (oldValue == null) {
+                            // add to the sum if it wasnt in the map previously
+                            keySum += key;
+                            addedBy[myThread]++;
+
+                        } else {
+                            // if it is already there, remove old value, add new
+                            int oldThread = Integer.parseInt(oldValue.substring(0, 2));
+                            addedBy[oldThread]--;
+                            addedBy[myThread]++;
+                        }
+                    } else {
+
+                        String v = map.get(key);
+                        if (v != null) {
+                            final int valueKey = Integer.parseInt(v.substring(3));
+                            assert key == valueKey : "mid-run key/value mismatch";
+                        }
+
                     }
 
-                    synchronized(addedBy){
-                        for(int j = 0; j<addedBy.length; j++){
-                            addedFinalBy[j] += addedBy[j];
+
+                    if ((i & 7) == 0) { // so we churn the set eery 8th operation
+                        String old = map.remove(key);
+                        if (old != null) {
+                            keySum -= key;
+                            int oldT = Integer.parseInt(old.substring(0, 2));
+                            addedBy[oldT]--;
                         }
                     }
-                });
-            }
+                }
+                keySumPerThread[myThread] = keySum;
+                System.arraycopy(addedBy, 0, addedByPerThread[myThread], 0, threadCount);
 
-            for(int i = 0; i<threadCount; i++){
-                threads[i].start();
-            }
 
-            for(int i = 0; i<threadCount; i++){
-                threads[i].join();
-            }
+            }, "t" + (myThread + 1)); // names: t1,t2,... (so we can use it with uniform scheduler names);
+        }
 
-            int[] actualIncrements = new int[threadCount];
-            
-            map.forEach((key, value) -> actualIncrements[Integer.parseInt(value.substring(value.length()-1))]++);
 
-            for(int i = 0; i<threadCount; i++){
-                assert actualIncrements[i] == addedFinalBy[i];
+        // Start & join (JPF mode: no barrier needed; JVM stress: optionally add a latch like peter did)
+        for (Thread th : threads) th.start();
+        for (Thread th : threads) th.join();
+
+        long totalKeySum = 0L;
+        int[] totalAddedBy = new int[threadCount];
+        for (int t = 0; t < threadCount; t++) {
+            totalKeySum += keySumPerThread[t];
+            for (int u = 0; u < threadCount; u++) {
+                totalAddedBy[u] += addedByPerThread[t][u];
             }
+        }
+
+
+        final long[] actualKeySum = new long[1],
+                actualSize = new long[1];
+
+        final int[] actualAddedBy = new int[threadCount];
+
+
+        map.forEach((k, v) -> {
+            actualKeySum[0] += k;
+            actualSize[0]++;
+            int madeBy = Integer.parseInt(v.substring(0, 2));
+            int valueKey = Integer.parseInt(v.substring(3));
+            assert k == valueKey : "end key/value mismatch";
+            actualAddedBy[madeBy]++;
+        });
+
+
+        assert actualSize[0] == map.size() : "Actual size mismatch";
+
+        assert actualKeySum[0] == totalKeySum : "Keysum mismatch";
+
+        for (int t = 0; t < threadCount; t++) {
+            assert totalAddedBy[t] == actualAddedBy[t] : "addedBy mismatch t=" + t;
+        }
+
     }
 }
 
