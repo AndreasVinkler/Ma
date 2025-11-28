@@ -173,11 +173,7 @@ public class WrongStripedMap6<K, V> implements OurMap<K, V> {
     private void reallocateHelper(final ItemNode<K,V>[] oldBuckets){
         final ItemNode<K, V>[] bs = buckets;
                 // if (oldBuckets == bs){
-
-                //!!!This is intentionally wrong!!!
-                //It is possible for two threads to execute a reallocation in parallel and for both oldBuckets and bs to have
-                //same length without being the same map
-                 if(oldBuckets.length == bs.length){
+                 if(oldBuckets == bs){
                     // System.out.printf("Reallocating from %d buckets%n", buckets.length);
                     final ItemNode<K, V>[] newBuckets = makeBuckets(2 * bs.length);
                     for (int hash = 0; hash < bs.length; hash++) {
@@ -228,30 +224,59 @@ public class WrongStripedMap6<K, V> implements OurMap<K, V> {
     }
 
     public static void main(String[] args) throws InterruptedException {
-        OurMap<Integer, String> map = new WrongStripedMap6<>(4);
+            WrongStripedMap6<Integer, String> map = new WrongStripedMap6<>(4);
+            final int range = 7;
 
-            Thread[] threads = new Thread[10];
-            
+            final int threadCount = 5;
+
+            final int operations = 50;
+
+            final int[] addedFinalBy = new int[threadCount];
+
+            final Thread[] threads = new Thread[threadCount];
+
+            // map = new StripedMap<>(5);
+
 
             for(int i = 0; i<threads.length; i++){
-                final int mul = i * 100;
+
+                String threadName = "thread " + i;
                 threads[i] = new Thread(() -> {
-                    for(int k = 0; k<50; k++){
-                        map.put(k+mul, k + "");
+                    final int[] addedBy = new int[threadCount];
+                    for(int j = 0; j<operations; j++){
+                        int key = j % range;
+
+                        String oldThread = map.put(key, threadName);   
+
+                        if(oldThread != null){
+                        addedBy[Integer.parseInt(oldThread.substring(oldThread.length()-1))]--;}
+                        
+                        addedBy[Integer.parseInt(threadName.substring(threadName.length()-1))]++;
+                    
+                    }
+
+                    synchronized(addedBy){
+                        for(int j = 0; j<addedBy.length; j++){
+                            addedFinalBy[j] += addedBy[j];
+                        }
                     }
                 });
             }
 
-            for(int i = 0; i<threads.length; i++)threads[i].start();
+            for(int i = 0; i<threadCount; i++){
+                threads[i].start();
+            }
 
-            for(int i = 0; i<threads.length; i++)threads[i].join();
+            for(int i = 0; i<threadCount; i++){
+                threads[i].join();
+            }
 
-            for(int i = 0; i<threads.length; i++){
-                final int mul = i * 100;
+            int[] actualIncrements = new int[threadCount];
+            
+            map.forEach((key, value) -> actualIncrements[Integer.parseInt(value.substring(value.length()-1))]++);
 
-                for(int k = 0; k<50; k++){
-                    assert map.containsKey(k+mul);
-                }
+            for(int i = 0; i<threadCount; i++){
+                assert actualIncrements[i] == addedFinalBy[i];
             }
     }
 }

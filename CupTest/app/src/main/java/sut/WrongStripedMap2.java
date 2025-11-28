@@ -111,7 +111,7 @@ public class WrongStripedMap2<K, V> implements OurMap<K, V> {
             }
         }
         if (afterSize * lockCount > buckets.length)
-            reallocateBuckets(buckets);
+            reallocateBuckets();
         return old;
     }
 
@@ -158,6 +158,11 @@ public class WrongStripedMap2<K, V> implements OurMap<K, V> {
             }
     }
 
+      public void reallocateBuckets(){
+        lockAllAndThen();
+    }
+    
+
     // First lock all stripes.  Then double bucket table size, rehash,
     // and redistribute entries.  Since the number of stripes does not
     // change, and since buckets.length is a multiple of lockCount, a
@@ -168,11 +173,14 @@ public class WrongStripedMap2<K, V> implements OurMap<K, V> {
     // In any case, do not reallocate if the buckets field was updated
     // since the need for reallocation was discovered. CAN THIS HAPPEN?
 
-    public void reallocateBuckets(final ItemNode<K, V>[] oldBuckets) {
-        lockAllAndThen(new Runnable() {
-            public void run() {
-                final ItemNode<K, V>[] bs = buckets;
-                if (oldBuckets == bs) {
+    private void reallocateHelper(final ItemNode<K,V>[] oldBuckets){
+        final ItemNode<K, V>[] bs = buckets;
+                // if (oldBuckets == bs){
+
+                //!!!This is intentionally wrong!!!
+                //It is possible for two threads to execute a reallocation in parallel and for both oldBuckets and bs to have
+                //same length without being the same map
+                 if(oldBuckets == bs){
                     // System.out.printf("Reallocating from %d buckets%n", buckets.length);
                     final ItemNode<K, V>[] newBuckets = makeBuckets(2 * bs.length);
                     for (int hash = 0; hash < bs.length; hash++) {
@@ -187,21 +195,19 @@ public class WrongStripedMap2<K, V> implements OurMap<K, V> {
                     }
                     buckets = newBuckets;
                 }
-            }
-        });
     }
 
     // Lock all stripes, perform the action, then unlock all stripes
-    private void lockAllAndThen(Runnable action) {
-        lockAllAndThen(0, action);
+    private void lockAllAndThen() {
+        lockAllAndThen(0);
     }
 
-    private void lockAllAndThen(int nextStripe, Runnable action) {
-        if (nextStripe >= lockCount)
-            action.run();
-        else
+    private void lockAllAndThen(int nextStripe) {
+        if (nextStripe >= lockCount){
+            reallocateHelper(buckets);
+    }else
             synchronized (locks[nextStripe]) {
-                lockAllAndThen(nextStripe + 1, action);
+                lockAllAndThen(nextStripe + 1);
             }
     }
 

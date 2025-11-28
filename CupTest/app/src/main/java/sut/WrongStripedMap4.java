@@ -176,6 +176,9 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
                 //It is possible for two threads to execute a reallocation in parallel and for both oldBuckets and bs to have
                 //same length without being the same map
                  if(oldBuckets.length == bs.length){
+
+                    assert buckets == oldBuckets : "Unexpected buckets change; resize triggered with stale buckets reference";
+
                     // System.out.printf("Reallocating from %d buckets%n", buckets.length);
                     final ItemNode<K, V>[] newBuckets = makeBuckets(2 * bs.length);
                     for (int hash = 0; hash < bs.length; hash++) {
