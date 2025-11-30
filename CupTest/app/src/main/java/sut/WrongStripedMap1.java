@@ -27,7 +27,7 @@ public class WrongStripedMap1<K, V> implements OurMap<K, V> {
     // Synchronization policy:
     //   buckets[hash] is guarded by locks[hash%lockCount]
     //   sizes[s]      is guarded by locks[s]
-    private volatile ItemNode<K, V>[] buckets;
+    private volatile ItemNode<K, V>[] buckets;  
     private final int lockCount;
     private final Object[] locks;
     private final int[] sizes;
@@ -111,7 +111,7 @@ public class WrongStripedMap1<K, V> implements OurMap<K, V> {
             }
         }
         if (afterSize * lockCount > buckets.length)
-            reallocateBuckets(buckets);
+            reallocateBuckets();
         return old;
     }
 
@@ -168,11 +168,25 @@ public class WrongStripedMap1<K, V> implements OurMap<K, V> {
     // In any case, do not reallocate if the buckets field was updated
     // since the need for reallocation was discovered. CAN THIS HAPPEN?
 
-    public void reallocateBuckets(final ItemNode<K, V>[] oldBuckets) {
-        lockAllAndThen(new Runnable() {
-            public void run() {
-                final ItemNode<K, V>[] bs = buckets;
-                if (oldBuckets == bs) {
+    public void reallocateBuckets(){
+        lockAllAndThen();
+    }
+    
+
+    // First lock all stripes.  Then double bucket table size, rehash,
+    // and redistribute entries.  Since the number of stripes does not
+    // change, and since buckets.length is a multiple of lockCount, a
+    // key that belongs to stripe s because (getHash(k) % N) %
+    // lockCount == s will continue to belong to stripe s.  Hence the
+    // sizes array need not be recomputed.
+
+    // In any case, do not reallocate if the buckets field was updated
+    // since the need for reallocation was discovered. CAN THIS HAPPEN?
+
+    private void reallocateHelper(final ItemNode<K,V>[] oldBuckets){
+        final ItemNode<K, V>[] bs = buckets;
+                // if (oldBuckets == bs){
+                 if(oldBuckets == bs){
                     // System.out.printf("Reallocating from %d buckets%n", buckets.length);
                     final ItemNode<K, V>[] newBuckets = makeBuckets(2 * bs.length);
                     for (int hash = 0; hash < bs.length; hash++) {
@@ -187,21 +201,19 @@ public class WrongStripedMap1<K, V> implements OurMap<K, V> {
                     }
                     buckets = newBuckets;
                 }
-            }
-        });
     }
 
     // Lock all stripes, perform the action, then unlock all stripes
-    private void lockAllAndThen(Runnable action) {
-        lockAllAndThen(0, action);
+    private void lockAllAndThen() {
+        lockAllAndThen(0);
     }
 
-    private void lockAllAndThen(int nextStripe, Runnable action) {
-        if (nextStripe >= lockCount)
-            action.run();
-        else
+    private void lockAllAndThen(int nextStripe) {
+        if (nextStripe >= lockCount){
+            reallocateHelper(buckets);
+    }else
             synchronized (locks[nextStripe]) {
-                lockAllAndThen(nextStripe + 1, action);
+                lockAllAndThen(nextStripe + 1);
             }
     }
 
@@ -224,8 +236,25 @@ public class WrongStripedMap1<K, V> implements OurMap<K, V> {
         }
     }
 
-    public static void main(String[] args) {
-        
+    public static void main(String[] args) throws InterruptedException {
+        Thread[] threads = new Thread[5];
+        WrongStripedMap1<Integer, String> map = new WrongStripedMap1<>(4);
+
+        for(int i = 0; i<threads.length; i++){
+            final int mul = i * 100;
+            final int indicator = i;
+            threads[i] = new Thread(() -> {
+            
+            for(int j = 0; j<100; j++){
+                map.put(j+mul, "Thread" + indicator);
+                assert map.get(j+mul) != null : "The value is null";
+                assert map.get(j+mul).equals("Thread" + indicator) : "Wrong value";
+            }
+            });
+        }
+
+        for(int i = 0; i<threads.length; i++)threads[i].start();
+        for(int i = 0; i<threads.length; i++)threads[i].join();
     }
 }
 

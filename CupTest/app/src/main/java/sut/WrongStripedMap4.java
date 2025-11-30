@@ -175,7 +175,7 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
                 //!!!This is intentionally wrong!!!
                 //It is possible for two threads to execute a reallocation in parallel and for both oldBuckets and bs to have
                 //same length without being the same map
-                 if(oldBuckets.length == bs.length){
+                //  if(oldBuckets.length == bs.length){
 
                     assert buckets == oldBuckets : "Unexpected buckets change; resize triggered with stale buckets reference";
 
@@ -192,7 +192,7 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
                         }
                     }
                     buckets = newBuckets;
-                }
+                // }
     }
 
     // Lock all stripes, perform the action, then unlock all stripes
@@ -231,13 +231,13 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
     public static void main(String[] args) throws InterruptedException {
         OurMap<Integer, String> map = new WrongStripedMap4<>(4);
 
-            Thread[] threads = new Thread[10];
+            Thread[] threads = new Thread[5];
             
 
             for(int i = 0; i<threads.length; i++){
                 final int mul = i * 100;
                 threads[i] = new Thread(() -> {
-                    for(int k = 0; k<25; k++){
+                    for(int k = 0; k<100; k++){
                         map.put(k+mul, k + "");
                     }
                 });
@@ -246,14 +246,6 @@ public class WrongStripedMap4<K, V> implements OurMap<K, V> {
             for(int i = 0; i<threads.length; i++)threads[i].start();
 
             for(int i = 0; i<threads.length; i++)threads[i].join();
-
-            for(int i = 0; i<threads.length; i++){
-                final int mul = i * 100;
-
-                for(int k = 0; k<25; k++){
-                    assert map.containsKey(k+mul);
-                }
-            }
     }
 
     
