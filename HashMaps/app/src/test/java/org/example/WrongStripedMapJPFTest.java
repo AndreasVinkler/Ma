@@ -106,7 +106,6 @@ public class WrongStripedMapJPFTest extends TestJPF {
 
                 for (int k = 0; k < operations; k++) {
                     assert map.containsKey(k + toAdd) : "Map failed: " + map.getClass().getName();
-                    // assert true;
                 }
             }
         }
