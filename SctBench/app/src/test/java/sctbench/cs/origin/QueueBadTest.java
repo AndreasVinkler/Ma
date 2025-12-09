@@ -31,7 +31,7 @@ public class QueueBadTest {
     }
 
     //passes if it finds any exception or assertion error such as the ones in the class itself
-    @RepeatedTest(10000)
+    @RepeatedTest(100000)
     public void testboolean() {
         Assertions.assertFalse(QueueBad.run());
     }

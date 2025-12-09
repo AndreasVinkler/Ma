@@ -46,8 +46,8 @@ public class BluetoothDriverBad {
         int status = BCSP_IoIncrement(e);
         if (status == 0) {
             // do work here
-            if (!stopped) bug.set(true);
             assert !stopped : "Assert Failed - Bug found!";
+            if (stopped) bug.set(true);
         }
         BCSP_IoDecrement(e);
     }

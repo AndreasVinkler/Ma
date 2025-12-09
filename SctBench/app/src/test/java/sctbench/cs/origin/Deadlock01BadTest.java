@@ -23,7 +23,7 @@ public class Deadlock01BadTest {
         test = new Deadlock01Bad();
     }
 
-    @RepeatedTest(1000)
+    @RepeatedTest(100000)
     public void testboolean() {
         // failing the assertion means it finds the bug. Expecting false, but gets true.
         Assertions.assertFalse(Deadlock01Bad.run());

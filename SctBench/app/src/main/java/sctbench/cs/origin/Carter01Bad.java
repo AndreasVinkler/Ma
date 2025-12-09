@@ -126,6 +126,7 @@ public class Carter01Bad {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
+        System.err.println(bug.get());
         return bug.get();
     }
 

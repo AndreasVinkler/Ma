@@ -34,7 +34,7 @@ public class Phase01BadTest {
     //throw new RuntimeException();
 
 
-    @RepeatedTest(1000)
+    @RepeatedTest(100000)
     public void testboolean() {
         Assertions.assertFalse(Phase01Bad.run());
     }

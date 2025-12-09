@@ -1,7 +1,5 @@
 package sctbench.cs.origin;
 
-import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.shadow.com.univocity.parsers.annotations.Copy;
 
@@ -37,7 +35,7 @@ public class Carter01BadTest {
         test = new Carter01Bad();
     }
 
-    @RepeatedTest(1000)
+    @RepeatedTest(100000)
     public void testboolean() {
         // failing the assertion means it finds the bug. Expecting false, but gets true.
         Assertions.assertFalse(Carter01Bad.run());

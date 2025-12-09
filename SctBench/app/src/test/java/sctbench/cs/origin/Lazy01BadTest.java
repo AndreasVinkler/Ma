@@ -27,7 +27,7 @@ public class Lazy01BadTest {
         Lazy01Bad test = new Lazy01Bad();
     }
 
-    @RepeatedTest(100)
+    @RepeatedTest(100000)
     public void testboolean() {
         Assertions.assertFalse(Lazy01Bad.run());
     }

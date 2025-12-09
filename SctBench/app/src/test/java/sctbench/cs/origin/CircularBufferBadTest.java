@@ -27,7 +27,7 @@ public class CircularBufferBadTest {
         test = new CircularBufferBad();
     }
 
-    @RepeatedTest(1000)
+    @RepeatedTest(100000)
     public void testboolean() {
         // failing the assertion means it finds the bug. Expecting false, but gets true.
         Assertions.assertFalse(CircularBufferBad.run());

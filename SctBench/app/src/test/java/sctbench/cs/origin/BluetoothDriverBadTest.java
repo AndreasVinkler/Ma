@@ -1,7 +1,5 @@
 package sctbench.cs.origin;
 
-import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.shadow.com.univocity.parsers.annotations.Copy;
 
@@ -12,10 +10,9 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-public class BlueToothDriverBadTest extends TestJPF{
+public class BluetoothDriverBadTest extends TestJPF{
     BluetoothDriverBad test;
     public static String classPath;
-    private Object device;
 
     @BeforeAll
     public static void init() {

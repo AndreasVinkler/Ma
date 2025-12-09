@@ -27,7 +27,7 @@ public class FsbenchBadTest {
         test = new FsbenchBad();
     }
 
-    @RepeatedTest(1000)
+    @RepeatedTest(100000)
     public void testboolean() {
         Assertions.assertFalse(FsbenchBad.run());
     }
